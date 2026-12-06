@@ -104,11 +104,28 @@
   }
 
   function karte() {
-    var c = S.data.card, size = c.size || 10, shown = Math.min(size, c.left), stamps = "";
-    for (var i = 1; i <= size; i++) stamps += i <= size - shown ? '<span class="stamp on">' + svg('<path d="M20 6 9 17l-5-5"/>', 20, "#1F2A30") + "</span>" : '<span class="stamp off">' + i + "</span>";
-    var extra = c.left > size ? '<p style="font-size:14px;color:#D9E8EC">+ ' + (c.left - size) + " weitere Felder auf einer neuen Karte</p>" : "";
-    return '<header><p class="k" style="color:var(--orange-dark)">DEINE KARTE</p><h1 class="t">Stempelkarte</h1></header>' +
-      '<section class="today"><div style="display:flex;justify-content:space-between;align-items:center"><div><p style="font-size:14px;color:#D9E8EC">' + esc(S.data.me.name) + (c.total ? " · " + size + "er-Karte" : "") + '</p><p style="font-size:26px;font-weight:600">' + (c.total ? (c.left ? "Noch " + c.left + (c.left === 1 ? " Training" : " Trainings") : "Karte aufgebraucht") : "Noch keine Karte") + '</p></div><img src="logo.png" alt="" width="64" style="height:auto;flex:none"></div>' + (c.total ? '<div class="stamps"' + (size === 5 ? ' style="grid-template-columns:repeat(5,minmax(0,1fr))"' : "") + ">" + stamps + "</div>" + extra : "") + "</section>" +
+    var c = S.data.card, size = c.size || 10, has = !!c.total, left = Math.max(0, c.left || 0),
+        used = has ? size - Math.min(size, left) : 0, pills = "";
+    for (var i = 1; i <= size; i++) {
+      var tilt = ((i * 37) % 9 - 4) * 0.8;
+      if (i <= used) pills += '<span class="pill-st on" style="--r:' + tilt + 'deg;--d:' + (i * 70) + 'ms">' + svg('<path d="M20 6 9 17l-5-5"/>', 16, "#fff") + "</span>";
+      else pills += '<span class="pill-st' + (has && i === used + 1 ? " next" : "") + '"></span>';
+    }
+    var status = has ? (left ? "Noch " + left + " von " + size + " Trainings" : "Karte aufgebraucht") : "Noch keine Karte",
+        price = size === 5 ? C.prices.card5 : C.prices.card10,
+        extra = left > size ? '<p style="text-align:center;font-size:14px;color:var(--muted)">+ ' + (left - size) + " weitere Felder auf deiner nächsten Karte</p>" : "",
+        rows = (C.schedule || []).map(function (s) {
+          return '<div class="sc-row"><span>' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 22, "var(--muted)") + "<b>" + esc(s.dayName ? s.dayName + "s" : ["So","Mo","Di","Mi","Do","Fr","Sa"][s.day] + ".") + " " + esc(s.time) + ' Uhr</b></span><span>' + svg('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', 22, "var(--muted)") + "<b>" + esc(String(s.place || "").replace("Alte Turnhalle ", "")) + "</b></span></div>";
+        }).join('<i class="sc-dots"></i>');
+    return '<header class="sc-head"><p class="sc-eyebrow">ACRO YOGA IN SONTHOFEN</p><h1 class="sc-title">' + (has ? size : 10) + '-er Karte</h1><p class="sc-script">für alle, die gern bleiben wollen</p></header>' +
+      '<div class="sc-stage"><svg class="sc-blob" viewBox="0 0 400 300" aria-hidden="true"><path d="M58 52C120 6 260 -8 330 30s78 120 50 178-120 92-210 84S18 250 8 180 4 92 58 52z"/></svg>' +
+      '<section class="sc-card' + (has ? "" : " empty") + '" aria-label="Stempelkarte: ' + esc(status) + '">' +
+        '<div class="sc-top"><div><p class="sc-brand">ACRO SOHO</p><p class="sc-type">' + (has ? size + "ER KARTE" : "STEMPELKARTE") + '</p><p class="sc-name">' + esc(S.data.me.name) + '</p></div><img src="logo-neg.png" alt="" class="sc-logo"></div>' +
+        '<div class="sc-pills' + (size === 5 ? " five" : "") + '">' + pills + "</div>" +
+        '<div class="sc-foot"><span>' + esc(status) + '</span><b>' + esc(price) + "</b></div>" +
+        (has ? "" : '<p class="sc-hint">Kauf deine Karte bar beim Training – wir schalten sie frei.</p>') +
+      "</section></div>" + extra +
+      (rows ? '<div class="sc-info">' + rows + "</div>" : "") +
       '<div class="box" style="display:flex;flex-direction:column;gap:6px"><p style="font-weight:600">Karten für die Alte Turnhalle (dienstags)</p><p style="font-size:15px;color:var(--muted)">5er-Karte: <b style="color:var(--ink)">' + esc(C.prices.card5) + "</b> · 10er-Karte: <b style=\"color:var(--ink)\">" + esc(C.prices.card10) + '</b><br>Bar beim Training kaufen – die Trainer:innen schalten sie frei und stempeln dich ab.</p></div>' +
       '<h2 class="s">Verlauf</h2><div class="box" style="padding:4px 16px">' +
       (c.history.slice(0, 10).map(function (d, i, a) { return '<div style="display:flex;justify-content:space-between;padding:12px 0;' + (i < a.length - 1 ? "border-bottom:1px solid #EFEAE0" : "") + '"><span>Training</span><span style="color:var(--soft)">' + esc(fmt(d, { weekday: "short", day: "numeric", month: "long" })) + "</span></div>"; }).join("") || '<p style="padding:12px 0;color:var(--muted)">Noch keine Trainings abgestempelt.</p>') + "</div>" +

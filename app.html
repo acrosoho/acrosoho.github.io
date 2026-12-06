@@ -43,12 +43,49 @@ label.f input{font:inherit;font-weight:400;font-size:17px;padding:14px 16px;bord
 .demo{background:var(--orange-light);color:var(--orange-dark);font-size:13px;font-weight:600;text-align:center;padding:6px}
 h1.t{font-size:30px;font-weight:600;line-height:1.1}
 h2.s{font-size:20px;font-weight:600}
+@font-face{font-family:"Caveat Brush";src:url("caveat-brush.woff2") format("woff2");font-display:swap}
+.sc-head{text-align:center;display:flex;flex-direction:column;gap:2px;padding-top:4px}
+.sc-eyebrow{font-size:13px;letter-spacing:.28em;color:var(--muted);font-weight:500}
+.sc-title{font-size:44px;font-weight:600;line-height:1.05;letter-spacing:-.01em;color:#3A3A3A}
+.sc-script{font-family:"Caveat Brush",cursive;font-size:27px;color:var(--teal-logo);line-height:1.2}
+.sc-stage{position:relative;padding:22px 6px 26px}
+.sc-blob{position:absolute;left:-14px;top:-4px;width:calc(100% + 34px);height:calc(100% + 6px);fill:#E8E3D8;transform:rotate(-7deg) scaleX(1.02);animation:sc-blob .9s ease-out both}
+@keyframes sc-blob{from{opacity:0;transform:rotate(-12deg) scale(.9)}}
+.sc-card{position:relative;background:linear-gradient(160deg,#fff 0%,#FDFCF9 100%);border-radius:22px;padding:22px 20px 18px;display:flex;flex-direction:column;gap:18px;
+  transform:rotate(-2.4deg);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 4px rgba(31,42,48,.06),0 18px 40px -12px rgba(31,42,48,.28);
+  animation:sc-in .7s cubic-bezier(.2,.9,.25,1.15) both}
+.sc-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);background-size:250% 100%;animation:sc-shine 1.6s .5s ease-out both}
+.sc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sc-brand{font-size:24px;font-weight:600;letter-spacing:.16em;color:#2E2E2E;line-height:1.1}
+.sc-type{font-size:14px;font-weight:600;letter-spacing:.14em;color:var(--soft);margin-top:6px}
+.sc-name{font-family:"Caveat Brush",cursive;font-size:22px;color:var(--teal-logo);margin-top:2px}
+.sc-logo{width:84px;height:auto;flex:none;margin:-6px -6px 0 0;filter:drop-shadow(0 4px 8px rgba(46,101,119,.25))}
+.sc-pills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 9px}
+.pill-st{height:34px;border-radius:999px;border:2px solid #3A3A3A;display:flex;align-items:center;justify-content:center;background:#fff}
+.pill-st.on{border-color:transparent;background:radial-gradient(circle at 30% 30%,#5C9DB1,var(--teal-logo) 55%,#43808F);transform:rotate(var(--r));
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.08);animation:sc-stamp .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.45s + var(--d))}
+.pill-st.next{border:2px dashed var(--orange);animation:sc-pulse 1.8s 1.4s ease-in-out infinite}
+.sc-card.empty .pill-st{border-color:#CFC8BA}
+.sc-foot{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #ECE7DD;padding-top:14px}
+.sc-foot span{font-size:16px;font-weight:500;color:#4A4A4A}
+.sc-foot b{font-size:30px;font-weight:600;color:#2E2E2E;line-height:1}
+.sc-hint{font-size:14px;color:var(--muted);margin-top:-6px}
+.sc-info{display:flex;flex-direction:column;gap:12px;padding:0 6px}
+.sc-row{display:grid;grid-template-columns:1.45fr 1fr;gap:8px;font-size:17px;color:#3A3A3A;white-space:nowrap}
+.sc-row span{display:flex;align-items:center;gap:12px}.sc-row b{font-weight:500}
+.sc-dots{display:block;border-top:2px dotted #D9D3C8}
+@keyframes sc-in{from{opacity:0;transform:translateY(24px) rotate(4deg) scale(.96)}to{opacity:1;transform:rotate(-2.4deg)}}
+@keyframes sc-shine{from{background-position:120% 0}to{background-position:-40% 0}}
+@keyframes sc-stamp{0%{opacity:0;transform:scale(1.7) rotate(var(--r))}100%{opacity:1;transform:scale(1) rotate(var(--r))}}
+@keyframes sc-pulse{50%{border-color:var(--peach);background:#FFF6EE}}
+@media (prefers-reduced-motion:reduce){.sc-card,.sc-card::after,.pill-st.on,.pill-st.next{animation:none}}
+@media (max-width:380px){.sc-row{font-size:15px;gap:4px}.sc-title{font-size:38px}.sc-brand{font-size:20px}.sc-logo{width:70px}.pill-st{height:30px}.sc-row{font-size:16px}}
 </style>
 </head>
 <body>
 <div class="shell" id="app"><p style="padding:40px;text-align:center">Lädt …</p></div>
 <script src="config.js?v=8"></script>
 <script src="db.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

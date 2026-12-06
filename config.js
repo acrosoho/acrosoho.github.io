@@ -18,7 +18,7 @@ window.ACRO = {
 
   // --- Preise ------------------------------------------------
   prices: {
-    monday: "12 €",   // Montag: Einsteigerkurs, angeleitetes Training (Blaichach)
+    monday: "10 €",   // Montag: Einsteigerkurs, angeleitetes Training (Blaichach)
     tuesday: "10 €",  // Dienstag: Free Flow Jam / Fortgeschrittene (Alte Turnhalle)
     card5: "50 €",    // 5er-Karte (Alte Turnhalle)
     card10: "100 €"   // 10er-Karte (Alte Turnhalle)
@@ -30,7 +30,7 @@ window.ACRO = {
       day: 1, dayName: "Montag", time: "18:00",
       place: "Blaichach", address: "Sonthofener Str. 41, 87544 Blaichach",
       maps: "https://www.google.com/maps/search/?api=1&query=Sonthofener+Str.+41,+87544+Blaichach",
-      price: "12 €",
+      price: "10 €",
       items: ["Einsteigerkurs", "Angeleitetes Training"]
     },
     {

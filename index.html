@@ -220,7 +220,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;
 <details><summary>Bin ich sportlich genug?</summary><p>Ja. Wir fangen bei den Grundlagen an, und Technik zählt mehr als Kraft oder Beweglichkeit.</p></details>
 <details><summary>Was kostet das Training?</summary><p>Montags (Einsteigerkurs, angeleitetes Training, Blaichach): <span data-price="monday">10 €</span>. Dienstags (Free Flow Jam bzw. alle 14 Tage Training für Fortgeschrittene, Alte Turnhalle): <span data-price="tuesday">10 €</span>. Für die Alte Turnhalle gibt es eine 5er-Karte für <span data-price="card5">50 €</span> und eine 10er-Karte für <span data-price="card10">100 €</span> – deinen Stand siehst du in der App.</p></details>
 <details><summary>Ab welchem Alter kann ich mitmachen?</summary><p>[ALTER, z. B. ab 16 Jahren, jünger in Begleitung]</p></details>
-<details><summary>Findet das Training auch in den Ferien statt?</summary><p>[REGELUNG FERIEN / FEIERTAGE] – Änderungen kündigen wir in der App und in der WhatsApp-Gruppe an.</p></details>
+<details><summary>Findet das Training auch in den Ferien statt?</summary><p>Grundsätzlich ja. Pausen, zum Beispiel über Weihnachten, und Ausfälle kündigen wir in der App und in der WhatsApp-Gruppe an.</p></details>
 <details><summary>Ich komme aus Immenstadt, Oberstdorf oder Kempten – lohnt sich das?</summary><p>Klar! Viele von uns pendeln aus dem ganzen Oberallgäu. Blaichach liegt direkt an der B19, die Alte Turnhalle mitten in Sonthofen.</p></details>
 </div>
 </div>
@@ -231,7 +231,6 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;
 <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:12px"><h2>Lust aufs Fliegen?</h2><p style="font-size:18px">Schreib uns kurz, bevor du das erste Mal kommst – oder tritt direkt der Gruppe bei.</p></div>
 <div style="display:flex;flex-wrap:wrap;gap:12px">
 <a class="btn btn-dark js-whatsapp" href="#">WhatsApp-Gruppe</a>
-<a class="btn btn-light js-instagram" href="#">Instagram</a>
 <a class="btn btn-light js-email" href="#">E-Mail</a>
 </div>
 </div>
@@ -245,7 +244,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;
 </div>
 </footer>
 
-<script src="config.js?v=9"></script>
+<script src="config.js?v=10"></script>
 <script src="db.js?v=7"></script>
 <script>
 (function(){
@@ -293,8 +292,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;
     }).catch(function(){});
   }
   // Kontakt
-  document.querySelectorAll(".js-whatsapp").forEach(function(a){if(C.whatsapp&&C.whatsapp!=="#")a.href=C.whatsapp;});
-  document.querySelectorAll(".js-instagram").forEach(function(a){if(C.instagram)a.href=C.instagram;});
+  document.querySelectorAll(".js-whatsapp").forEach(function(a){if(C.whatsapp&&C.whatsapp!=="#"){a.href=C.whatsapp;a.target="_blank";a.rel="noopener";}});
   document.querySelectorAll(".js-email").forEach(function(a){if(C.email){a.href="mailto:"+C.email;a.textContent=C.email;}});
 })();
 </script>

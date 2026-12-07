@@ -13,8 +13,7 @@ window.ACRO = {
 
   // --- Kontakt -----------------------------------------------
   email: "info@acrosoho.de",
-  whatsapp: "#",   // Einladungslink zur WhatsApp-Gruppe
-  instagram: "#",  // z. B. https://instagram.com/...
+  whatsapp: "https://chat.whatsapp.com/GX2tHSXE982J5nSbBNk9WG",   // Einladungslink zur WhatsApp-Gruppe
 
   // --- Preise ------------------------------------------------
   prices: {

@@ -12,7 +12,7 @@ window.ACRO = {
   sheetUrl: "https://docs.google.com/spreadsheets/d/1Oef0O4vuYQN4riITfIOiF-dkWmP1WB8De4-PkMCj9O0/edit",
 
   // --- Kontakt -----------------------------------------------
-  email: "[EMAIL]",
+  email: "info@acrosoho.de",
   whatsapp: "#",   // Einladungslink zur WhatsApp-Gruppe
   instagram: "#",  // z. B. https://instagram.com/...
 

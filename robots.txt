@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 
-Sitemap: https://acrosoho.github.io/sitemap.xml
+Sitemap: https://acrosoho.de/sitemap.xml

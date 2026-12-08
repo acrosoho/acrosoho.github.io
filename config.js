@@ -27,8 +27,8 @@ window.ACRO = {
   schedule: [
     {
       day: 1, dayName: "Montag", time: "18:00",
-      place: "Blaichach", address: "Sonthofener Str. 41, 87544 Blaichach",
-      maps: "https://www.google.com/maps/search/?api=1&query=Sonthofener+Str.+41,+87544+Blaichach",
+      place: "Blaichach", address: "",   // Adresse bewusst nicht öffentlich
+      maps: "",
       price: "10 €",
       items: ["Einsteigerkurs", "Angeleitetes Training"]
     },

@@ -69,47 +69,53 @@
   function cancelOf(key) { return ((S.data && S.data.notices) || []).filter(function (n) { return String(n.art) === "abgesagt:" + key; })[0]; }
 
   // ---------- Ansichten ----------
+  // Ein Block pro Tag: Training und Kurse zusammen, jeweils mit eigenem Haken
   function training() {
-    var D = S.data, list = sessions();
-    var courseDays = {}; (D.courses || []).forEach(function (k) { k.termine.forEach(function (t) { (courseDays[t.datum] = courseDays[t.datum] || []).push(k.titel); }); });
-    var first = list[0], isToday = ymd(first.d) === ymd(new Date());
-    return '<header style="display:flex;align-items:center;gap:10px"><img src="logo.png" alt="" width="44" style="height:auto;flex:none"><div><p style="font-size:14px;color:var(--soft)">Hallo,</p><p style="font-size:20px;font-weight:600">' + esc(D.me.name.split(" ")[0]) + "</p></div></header>" + msg() +
-      (D.notices[0] ? '<a href="#hinweise" class="box" style="background:var(--orange-light);border:none;text-decoration:none;color:var(--ink);display:flex;gap:12px;align-items:center">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', 22, "#6B3511") + '<span style="flex:1"><b>' + esc(D.notices[0].titel) + ":</b> " + esc(D.notices[0].text) + "</span></a>" : "") +
-      list.map(function (x, i) {
-        var info = D.sessions[x.key] || { count: 0, names: [], mine: false };
-        var ab = cancelOf(x.key), grund = ab ? (String(ab.text).split(" – ")[1] || "") : "";
-        var big = i === 0;
-        var head = (big && isToday ? "HEUTE · " : "") + fmt(x.d.toISOString ? ymd(x.d) : x.d, { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
-        var sophie = (courseDays[ymd(x.d)] || []).map(function (t) { return '<a href="#kurse" class="chip warm" style="text-decoration:none;margin:0 6px 6px 0">+ ' + esc(t) + "</a>"; }).join("");
-        var who = info.count ? info.count + (info.count === 1 ? " kommt: " : " kommen: ") + esc(info.names.join(", ")) : "Noch niemand angemeldet – sei die/der Erste!";
-        if (ab) {
-          var abTag = '<p class="abgesagt">ABGESAGT</p>';
-          if (big) return '<section class="today" aria-label="Nächstes Training: abgesagt" style="background:#5E6B70">' + abTag + '<span class="k" style="color:#E3EEF1">' + esc(head) + '</span><p style="font-size:44px;font-weight:600;line-height:1;text-decoration:line-through;opacity:.7">' + esc(x.s.time) + ' Uhr</p><p style="font-size:17px;color:#E3EEF1">' + esc(x.s.place) + (grund ? '<br>' + esc(grund) : '') + '</p></section>' + '<h2 class="s">Danach</h2>';
-          return '<div class="box" style="display:flex;flex-direction:column;gap:6px;border-color:var(--bad)">' + abTag + '<div class="item" style="opacity:.6"><div class="when"><small>' + esc(fmt(ymd(x.d), { weekday: "short", day: "numeric", month: "numeric" })) + '</small><b style="text-decoration:line-through">' + esc(x.s.time) + '</b></div><div style="flex:1;min-width:0"><p style="font-weight:600">' + esc(x.s.place) + '</p>' + (grund ? '<p style="font-size:14px;color:var(--muted)">' + esc(grund) + '</p>' : '') + '</div></div></div>';
-        }
-        var btn = '<button class="btn btn-sm ' + (info.mine ? "btn-orange" : big ? "" : "btn-primary") + '" data-toggle="' + esc(x.key) + '" style="flex:1;' + (!info.mine && big ? "border-color:#fff;color:#fff;background:transparent" : "") + '">' + (info.mine ? "✓ Ich bin dabei" : "Ich komme") + "</button>";
-        var route = !x.s.maps ? "" : '<a class="btn btn-sm ' + (big ? "btn-light" : "btn-outline") + '" style="flex:1" href="' + esc(x.s.maps) + '" target="_blank" rel="noopener">' + svg('<path d="m3 11 18-8-8 18-2-8z"/>', 18) + " Route</a>";
-        if (big) return '<section class="today" aria-label="Nächstes Training"><span class="k" style="color:var(--peach)">' + esc(head) + '</span><p style="font-size:44px;font-weight:600;line-height:1">' + esc(x.s.time) + ' Uhr</p><p style="font-size:17px;color:#E3EEF1"><b style="color:#fff">' + esc(x.s.place) + "</b>" + (x.s.address ? " · " + esc(x.s.address) : "") + "<br>" + esc(x.s.items.join(" · ")) + (x.s.price ? " · " + esc(x.s.price) : "") + "</p>" + (sophie ? "<div>" + sophie + "</div>" : "") + '<p style="font-size:15px;color:#D9E8EC">' + who + '</p><div style="display:flex;gap:10px">' + route + btn + "</div></section>" + '<h2 class="s">Danach</h2>';
-        return '<div class="box" style="display:flex;flex-direction:column;gap:10px"><div class="item"><div class="when"><small>' + esc(fmt(ymd(x.d), { weekday: "short", day: "numeric", month: "numeric" })) + "</small><b>" + esc(x.s.time) + '</b></div><div style="flex:1;min-width:0"><p style="font-weight:600">' + esc(x.s.place) + '</p><p style="font-size:14px;color:var(--muted)">' + who + "</p></div></div>" + (sophie ? "<div>" + sophie + "</div>" : "") + '<div style="display:flex;gap:10px">' + route + btn + "</div></div>";
-      }).join("");
-  }
+    var D = S.data, today = ymd(new Date()), days = {};
+    function day(ds) { return days[ds] = days[ds] || { ds: ds, items: [] }; }
+    sessions().forEach(function (x) {
+      var info = D.sessions[x.key] || { count: 0, names: [], mine: false };
+      day(ymd(x.d)).items.push({ kind: "training", key: x.key, time: x.s.time, title: "Training", s: x.s, info: info, ab: cancelOf(x.key) });
+    });
+    var last = Object.keys(days).sort().pop() || today;
+    (D.courses || []).forEach(function (k) {
+      k.termine.forEach(function (t) {
+        if (t.datum < today || t.datum > last) return;
+        day(t.datum).items.push({ kind: "kurs", key: t.key, time: k.uhrzeit || "", title: k.titel, k: k, t: t });
+      });
+    });
+    var list = Object.keys(days).sort().map(function (ds) { var b = days[ds]; b.items.sort(function (a, c) { return a.time < c.time ? -1 : a.time > c.time ? 1 : 0; }); return b; });
+    var tick = svg('<path d="M20 6 9 17l-5-5"/>', 18, "#fff");
 
-  function kurse() {
-    var D = S.data;
-    function termin(k, t) {
-      var free = t.plaetze - t.count, full = !t.mine && free <= 0;
-      var status = t.mine ? '<span style="color:var(--ok);font-weight:500">Du bist angemeldet</span>' : full ? '<span style="color:var(--bad);font-weight:500">Ausgebucht</span>' : free + " von " + t.plaetze + " Plätzen frei";
-      var btn = t.mine ? '<button class="btn btn-outline btn-sm" data-toggle="' + esc(t.key) + '">Abmelden</button>' : full ? '<button class="btn btn-sm" disabled style="border-color:#CFC8BA;color:var(--muted)">Voll</button>' : '<button class="btn btn-primary btn-sm" data-toggle="' + esc(t.key) + '">Anmelden</button>';
-      return '<div style="display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid #EFEAE0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><p style="font-weight:600">' + esc(fmt(t.datum)) + (k.uhrzeit ? ", " + esc(k.uhrzeit) + " Uhr" : "") + '</p><p style="font-size:14px;color:var(--muted)">' + status + "</p></div>" + btn + '</div><div class="bar" aria-hidden="true"><i style="width:' + Math.min(100, Math.round(t.count / t.plaetze * 100)) + "%;" + (full ? "background:var(--orange)" : "") + '"></i></div></div>';
+    function row(it) {
+      if (it.kind === "training") {
+        var s = it.s, i = it.info;
+        var sub = [s.items.join(" · "), s.price].filter(Boolean).join(" · ");
+        if (it.ab) {
+          var grund = String(it.ab.text).split(" – ")[1] || "";
+          return '<div class="trow off"><p class="abgesagt">ABGESAGT</p><div class="tline"><span class="tick" aria-hidden="true"></span><div class="tbody"><p class="tt"><s>Training</s> <span>' + esc(it.time) + ' Uhr</span></p><p class="ts">' + esc(grund || sub) + "</p></div></div></div>";
+        }
+        var who = i.count ? i.count + (i.count === 1 ? " kommt: " : " kommen: ") + esc(i.names.join(", ")) : "Noch niemand eingetragen";
+        return '<button class="trow' + (i.mine ? " on" : "") + '" data-toggle="' + esc(it.key) + '" role="checkbox" aria-checked="' + !!i.mine + '"><span class="tline"><span class="tick">' + (i.mine ? tick : "") + '</span><span class="tbody"><span class="tt">Training <span>' + esc(it.time) + ' Uhr</span></span><span class="ts">' + esc(sub) + '</span><span class="tw">' + who + "</span></span></span></button>";
+      }
+      var k = it.k, t = it.t, free = t.plaetze - t.count, full = !t.mine && free <= 0;
+      var meta = [k.leitung ? "mit " + k.leitung : "", k.level, k.preis].filter(Boolean).map(esc).join(" · ");
+      var status = t.mine ? "Du bist dabei" : full ? "Ausgebucht" : free + " von " + t.plaetze + " Plätzen frei";
+      var info = k.beschreibung ? '<details class="tinfo"><summary>Mehr zum Kurs</summary><p>' + esc(k.beschreibung) + (k.ort ? "<br><b>" + esc(k.ort) + "</b>" : "") + "</p></details>" : "";
+      return '<div class="tgroup"><button class="trow kurs' + (t.mine ? " on" : "") + (full ? " full" : "") + '"' + (full ? " disabled" : ' data-toggle="' + esc(t.key) + '"') + ' role="checkbox" aria-checked="' + !!t.mine + '"><span class="tline"><span class="tick">' + (t.mine ? tick : "") + '</span><span class="tbody"><span class="tt">' + esc(k.titel) + (it.time ? " <span>" + esc(it.time) + " Uhr</span>" : "") + '</span><span class="ts">' + meta + '</span><span class="tw' + (full ? " bad" : "") + '">' + status + "</span></span></span></button>" + info + "</div>";
     }
-    return '<header><p class="k" style="color:var(--orange-dark)">KURSE</p><h1 class="t">Kurse</h1><p style="color:var(--muted)">Melde dich zu einzelnen Terminen an – die Plätze sind begrenzt.</p></header>' + msg() +
-      (D.courses.length ? D.courses.map(function (k) {
-        return '<section class="box" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2 class="s">' + esc(k.titel) + "</h2>" + (k.leitung ? '<p style="color:var(--muted)">mit ' + esc(k.leitung) + "</p>" : "") + "</div>" + (k.level ? '<span class="chip" style="font-size:13px;white-space:nowrap">' + esc(k.level) + "</span>" : "") + "</div>" +
-          (k.beschreibung ? '<p style="color:var(--muted);font-size:15px">' + esc(k.beschreibung) + "</p>" : "") +
-          '<p style="font-size:14px"><b>' + [k.ort, k.preis ? "Preis: " + k.preis : ""].filter(Boolean).map(esc).join(" · ") + "</b></p>" +
-          (k.termine.length ? k.termine.map(function (t) { return termin(k, t); }).join("") : '<p style="font-size:14px;color:var(--soft);border-top:1px solid #EFEAE0;padding-top:10px">Neue Termine folgen bald.</p>') + "</section>";
-      }).join("") : '<p class="box">Gerade sind keine Kurse eingetragen.</p>') +
-      "";
+
+    var head = '<header style="display:flex;align-items:center;gap:10px"><img src="logo.png" alt="" width="44" style="height:auto;flex:none"><div><p style="font-size:14px;color:var(--soft)">Hallo,</p><p style="font-size:20px;font-weight:600">' + esc(D.me.name.split(" ")[0]) + "</p></div></header>" + msg();
+    var banner = D.notices[0] ? '<a href="#hinweise" class="box" style="background:var(--orange-light);border:none;text-decoration:none;color:var(--ink);display:flex;gap:12px;align-items:center">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', 22, "#6B3511") + '<span style="flex:1"><b>' + esc(D.notices[0].titel) + ":</b> " + esc(D.notices[0].text) + "</span></a>" : "";
+    return head + banner + '<p style="font-size:14px;color:var(--muted)">Setz einen Haken bei allem, wozu du kommst – Training, Kurs oder beides.</p>' +
+      list.map(function (b, i) {
+        var tr = b.items.filter(function (x) { return x.kind === "training"; })[0];
+        var place = tr ? tr.s.place : (b.items[0].k.ort || "");
+        var allOff = b.items.every(function (x) { return x.ab; });
+        var route = tr && tr.s.maps && !tr.ab ? '<a class="troute" href="' + esc(tr.s.maps) + '" target="_blank" rel="noopener">' + svg('<path d="m3 11 18-8-8 18-2-8z"/>', 16) + " Route</a>" : "";
+        var label = (b.ds === today ? "HEUTE · " : i === 0 ? "ALS NÄCHSTES · " : "") + fmt(b.ds, { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
+        return '<section class="tday' + (i === 0 ? " first" : "") + (allOff ? " off" : "") + '">' + (allOff ? '<p class="abgesagt">ABGESAGT</p>' : "") + '<div class="thead"><div><p class="tdate">' + esc(label) + '</p><p class="tplace">' + esc(place) + "</p></div>" + route + "</div>" + b.items.map(row).join("") + "</section>";
+      }).join("");
   }
 
   function karte() {
@@ -152,8 +158,8 @@
       '<p style="font-size:13px;color:var(--soft)">Achtung: Danach erkennt die App dich nicht mehr. Deine 10er-Karte bleibt erhalten, muss dann aber von den Trainer:innen neu zugeordnet werden.</p></div>';
   }
 
-  var VIEWS = { training: training, kurse: kurse, karte: karte, hinweise: hinweise };
-  var LABEL = { training: "Training", kurse: "Kurse", karte: "Karte", hinweise: "Hinweise" };
+  var VIEWS = { training: training, karte: karte, hinweise: hinweise };
+  var LABEL = { training: "Termine", karte: "Karte", hinweise: "Hinweise" };
 
   function render() {
     if (!S.data) { root.innerHTML = '<main class="screen">' + (msg() || '<p style="text-align:center;color:var(--muted);padding-top:80px">Lädt …</p>') + "</main>"; return; }
@@ -165,7 +171,7 @@
   function bind() {
     root.querySelectorAll("[data-toggle]").forEach(function (b) {
       b.onclick = async function () {
-        if (S.busy) return; S.busy = true; b.disabled = true; b.textContent = "…";
+        if (S.busy) return; S.busy = true; b.disabled = true; if (b.classList.contains("trow")) b.classList.add("busy"); else b.textContent = "…";
         try { var r = await API.call("toggle", { token: me().token, key: b.dataset.toggle }); await refresh(); flash("ok", r.joined ? "Eingetragen – bis dann!" : "Ausgetragen."); }
         catch (e) { flash("err", e.message); } finally { S.busy = false; }
       };
@@ -176,9 +182,9 @@
     if (fg) fg.onclick = function () { if (fg.dataset.sure) { setMe(null); S.data = null; welcome(); } else { fg.dataset.sure = 1; fg.textContent = "Wirklich abmelden? Nochmal tippen"; } };
   }
 
-  window.addEventListener("hashchange", function () { var t = location.hash.slice(1); if (VIEWS[t]) { S.tab = t; render(); } });
+  window.addEventListener("hashchange", function () { var t = location.hash.slice(1); if (t === "kurse") t = "training"; if (VIEWS[t]) { S.tab = t; render(); } });
   window.addEventListener("focus", function () { if (S.data) refresh(); });
-  var t0 = location.hash.slice(1); if (VIEWS[t0]) S.tab = t0;
+  var t0 = location.hash.slice(1); if (t0 === "kurse") t0 = "training"; if (VIEWS[t0]) S.tab = t0;
   render(); refresh();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();

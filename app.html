@@ -44,6 +44,33 @@ label.f input{font:inherit;font-weight:400;font-size:17px;padding:14px 16px;bord
 h1.t{font-size:30px;font-weight:600;line-height:1.1}
 h2.s{font-size:20px;font-weight:600}
 @font-face{font-family:"Caveat Brush";src:url("caveat-brush.woff2") format("woff2");font-display:swap}
+.tday{background:#fff;border:1px solid #E6E0D4;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.tday.first{border:2px solid var(--teal-logo);box-shadow:0 10px 24px -16px rgba(46,101,119,.6)}
+.tday.off{border-color:var(--bad)}
+.thead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tdate{font-size:13px;font-weight:600;letter-spacing:.12em;color:var(--teal-logo)}
+.tday.first .tdate{color:var(--orange-dark)}
+.tplace{font-size:19px;font-weight:600;margin-top:2px}
+.troute{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--teal-logo);text-decoration:none;border:1px solid #CFE0E5;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.trow{all:unset;box-sizing:border-box;display:block;width:100%;border:1.5px solid #E6E0D4;border-radius:14px;padding:12px;cursor:pointer;background:#FDFCF9;transition:border-color .15s,background .15s}
+.trow:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.trow.on{border-color:var(--teal-logo);background:#EEF5F7}
+.trow.full{cursor:default;opacity:.65}
+.trow.busy{opacity:.5}
+.trow.off{cursor:default;border-color:#F0D3CA;background:#FCF4F1}
+.trow.off .abgesagt{margin-bottom:6px}
+.tline{display:flex;gap:12px;align-items:flex-start}
+.tick{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid #B9B2A4;display:flex;align-items:center;justify-content:center;margin-top:1px;background:#fff}
+.trow.on .tick{background:var(--teal-logo);border-color:var(--teal-logo)}
+.trow.off .tick{border-style:dashed;border-color:#E0B9AD;background:transparent}
+.tbody{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tt{font-weight:600;font-size:17px}.tt span{font-weight:500;color:var(--muted)}
+.ts{font-size:14px;color:var(--muted)}
+.tw{font-size:14px;color:var(--ink)}.tw.bad{color:var(--bad)}
+.trow.on .tw{color:var(--teal-logo);font-weight:500}
+.tgroup{display:flex;flex-direction:column;gap:4px}
+.tinfo summary{font-size:14px;color:var(--teal-logo);cursor:pointer;padding:2px 4px}
+.tinfo p{font-size:14px;color:var(--muted);padding:4px 4px 0}
 .abgesagt{font-weight:800;letter-spacing:.1em;color:var(--bad);font-size:15px}
 .today .abgesagt{color:#fff;background:var(--bad);align-self:flex-start;padding:3px 10px;border-radius:999px;font-size:14px}
 .sc-head{text-align:center;display:flex;flex-direction:column;gap:2px;padding-top:4px}
@@ -88,6 +115,6 @@ h2.s{font-size:20px;font-weight:600}
 <div class="shell" id="app"><p style="padding:40px;text-align:center">Lädt …</p></div>
 <script src="config.js?v=11"></script>
 <script src="db.js?v=7"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

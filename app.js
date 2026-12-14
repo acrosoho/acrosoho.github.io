@@ -65,6 +65,9 @@
     render();
   }
 
+  // Abgesagte Trainings kommen als Hinweis mit art "abgesagt:<termin>"
+  function cancelOf(key) { return ((S.data && S.data.notices) || []).filter(function (n) { return String(n.art) === "abgesagt:" + key; })[0]; }
+
   // ---------- Ansichten ----------
   function training() {
     var D = S.data, list = sessions();
@@ -74,10 +77,16 @@
       (D.notices[0] ? '<a href="#hinweise" class="box" style="background:var(--orange-light);border:none;text-decoration:none;color:var(--ink);display:flex;gap:12px;align-items:center">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', 22, "#6B3511") + '<span style="flex:1"><b>' + esc(D.notices[0].titel) + ":</b> " + esc(D.notices[0].text) + "</span></a>" : "") +
       list.map(function (x, i) {
         var info = D.sessions[x.key] || { count: 0, names: [], mine: false };
+        var ab = cancelOf(x.key), grund = ab ? (String(ab.text).split(" – ")[1] || "") : "";
         var big = i === 0;
         var head = (big && isToday ? "HEUTE · " : "") + fmt(x.d.toISOString ? ymd(x.d) : x.d, { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
         var sophie = (courseDays[ymd(x.d)] || []).map(function (t) { return '<a href="#kurse" class="chip warm" style="text-decoration:none;margin:0 6px 6px 0">+ ' + esc(t) + "</a>"; }).join("");
         var who = info.count ? info.count + (info.count === 1 ? " kommt: " : " kommen: ") + esc(info.names.join(", ")) : "Noch niemand angemeldet – sei die/der Erste!";
+        if (ab) {
+          var abTag = '<p class="abgesagt">ABGESAGT</p>';
+          if (big) return '<section class="today" aria-label="Nächstes Training: abgesagt" style="background:#5E6B70">' + abTag + '<span class="k" style="color:#E3EEF1">' + esc(head) + '</span><p style="font-size:44px;font-weight:600;line-height:1;text-decoration:line-through;opacity:.7">' + esc(x.s.time) + ' Uhr</p><p style="font-size:17px;color:#E3EEF1">' + esc(x.s.place) + (grund ? '<br>' + esc(grund) : '') + '</p></section>' + '<h2 class="s">Danach</h2>';
+          return '<div class="box" style="display:flex;flex-direction:column;gap:6px;border-color:var(--bad)">' + abTag + '<div class="item" style="opacity:.6"><div class="when"><small>' + esc(fmt(ymd(x.d), { weekday: "short", day: "numeric", month: "numeric" })) + '</small><b style="text-decoration:line-through">' + esc(x.s.time) + '</b></div><div style="flex:1;min-width:0"><p style="font-weight:600">' + esc(x.s.place) + '</p>' + (grund ? '<p style="font-size:14px;color:var(--muted)">' + esc(grund) + '</p>' : '') + '</div></div></div>';
+        }
         var btn = '<button class="btn btn-sm ' + (info.mine ? "btn-orange" : big ? "" : "btn-primary") + '" data-toggle="' + esc(x.key) + '" style="flex:1;' + (!info.mine && big ? "border-color:#fff;color:#fff;background:transparent" : "") + '">' + (info.mine ? "✓ Ich bin dabei" : "Ich komme") + "</button>";
         var route = !x.s.maps ? "" : '<a class="btn btn-sm ' + (big ? "btn-light" : "btn-outline") + '" style="flex:1" href="' + esc(x.s.maps) + '" target="_blank" rel="noopener">' + svg('<path d="m3 11 18-8-8 18-2-8z"/>', 18) + " Route</a>";
         if (big) return '<section class="today" aria-label="Nächstes Training"><span class="k" style="color:var(--peach)">' + esc(head) + '</span><p style="font-size:44px;font-weight:600;line-height:1">' + esc(x.s.time) + ' Uhr</p><p style="font-size:17px;color:#E3EEF1"><b style="color:#fff">' + esc(x.s.place) + "</b>" + (x.s.address ? " · " + esc(x.s.address) : "") + "<br>" + esc(x.s.items.join(" · ")) + (x.s.price ? " · " + esc(x.s.price) : "") + "</p>" + (sophie ? "<div>" + sophie + "</div>" : "") + '<p style="font-size:15px;color:#D9E8EC">' + who + '</p><div style="display:flex;gap:10px">' + route + btn + "</div></section>" + '<h2 class="s">Danach</h2>';

@@ -21,6 +21,7 @@ body{background:#F4F1EA}
 .p[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 .rowi{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #EFEAE0}
 .rowi:first-child{border-top:none}
+.cancel-box{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#FCEDEA;border-radius:12px;padding:10px 12px}
 .pick{display:flex;gap:12px;align-items:center;padding:10px 8px;border-top:1px solid #EFEAE0;border-radius:10px;cursor:pointer}
 .pick:first-child{border-top:none}
 .pick input{width:24px;height:24px;flex:none;accent-color:var(--teal)}
@@ -46,6 +47,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
   function ymd(d){var z=function(n){return (n<10?"0":"")+n;};return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());}
   function fmt(iso,o){return iso?new Date(String(iso).slice(0,10)+"T12:00:00").toLocaleDateString("de-DE",o||{weekday:"short",day:"numeric",month:"numeric"}):"—";}
   function today(){return ymd(new Date());}
+  function cancels(){var m={}; (S.data.notices||[]).forEach(function(n){ if(String(n.art).indexOf('abgesagt:')===0) m[String(n.art).slice(9)]=n; }); return m;}
   function byId(id){return S.data.persons.filter(function(p){return p.id===id;})[0];}
   function cardTxt(p){return p.total?(p.left+(p.left===1?" Feld":" Felder")+" frei"):"keine Karte";}
 
@@ -107,9 +109,13 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
     S.data.courses.forEach(function(k){ k.termine.forEach(function(t){ items.push({key:t.key, day:t.datum, label:esc(k.titel)+(k.leitung?' ('+esc(k.leitung)+')':'')+' · '+t.count+' / '+t.plaetze+' Plätze'}); }); });
     items.sort(function(a,b){return a.day<b.day?-1:a.day>b.day?1:(a.key<b.key?1:-1);});
     var opts='<option value="">Person hinzufügen …</option>'+S.data.persons.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join("");
+    var cx=cancels();
     return items.map(function(it){
-      var list=S.data.bookings[it.key]||[];
-      return '<section class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:18px;font-weight:600">'+fmt(it.day,{weekday:"long",day:"numeric",month:"long"})+'</h2><span class="small">'+it.label+'</span></div>'+
+      var list=S.data.bookings[it.key]||[], isTr=/\|training$/.test(it.key), ab=cx[it.key];
+      var cbox=!isTr?'':ab?'<div class="cancel-box"><p class="small">'+esc(ab.text)+'</p><button class="btn btn-sm" data-uncancel="'+esc(ab.datum)+'">Absage zurücknehmen</button></div>'
+        :S.cancel===it.key?'<form class="cancel-box" id="cf" data-key="'+it.key+'" data-label="'+esc(fmt(it.day,{weekday:"long",day:"numeric",month:"long"}))+' · '+it.label.replace(/^\S+ (\d+:\d+)/,'$1 Uhr')+'"><label style="flex:1 1 240px"><span class="sr">Grund</span><input name="grund" maxlength="200" placeholder="Grund (optional), z. B. Halle belegt" style="width:100%"></label><button class="btn btn-sm" style="background:var(--bad);color:#fff;border-color:var(--bad)">Absage bestätigen</button><button type="button" class="linkbtn" id="cfx">Abbrechen</button></form>'
+        :'<div><button class="btn btn-sm" data-cancel="'+it.key+'" style="color:var(--bad);border-color:var(--bad)">Training absagen</button></div>';
+      return '<section class="panel"'+(ab?' style="border-color:var(--bad)"':'')+'>'+(ab?'<p style="font-weight:800;color:var(--bad);letter-spacing:.08em;font-size:15px">ABGESAGT</p>':'')+'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:18px;font-weight:600'+(ab?';text-decoration:line-through;color:var(--muted)':'')+'">'+fmt(it.day,{weekday:"long",day:"numeric",month:"long"})+'</h2><span class="small">'+it.label+'</span></div>'+cbox+
         '<p style="font-weight:600">'+list.length+(list.length===1?' Anmeldung':' Anmeldungen')+'</p>'+
         '<div>'+(list.length?list.map(function(b){return '<div class="rowi"><span>'+esc(b.name)+'</span><button class="btn btn-sm" data-unbook="'+esc(b.personId)+'" data-key="'+it.key+'" style="color:var(--bad)">Austragen</button></div>';}).join(""):'<p class="small">Noch niemand.</p>')+'</div>'+
         '<label><span class="sr">Person eintragen</span><select data-book="'+it.key+'" style="max-width:320px">'+opts+'</select></label></section>';
@@ -162,7 +168,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
   }
   function hinweise(){
     return '<section class="panel" style="max-width:680px"><h2 style="font-size:20px;font-weight:600">Hinweis veröffentlichen</h2><form id="nt" style="display:flex;flex-direction:column;gap:10px"><select name="art"><option value="ausfall">Training fällt aus</option><option value="ferien">Ferien &amp; Feiertage</option><option value="info">Allgemeine Info</option><option value="kurs">Neuer Kurs / Workshop</option></select><input name="titel" required maxlength="80" placeholder="Titel, z. B. Training fällt aus"><textarea name="text" required rows="3" maxlength="600" placeholder="z. B. Am Dienstag ist die Halle geschlossen."></textarea><button class="btn btn-primary" style="align-self:flex-start">Veröffentlichen</button></form></section>'+
-      '<section class="panel" style="max-width:680px"><h2 style="font-size:18px;font-weight:600">Aktuelle Hinweise</h2><div>'+(S.data.notices.length?S.data.notices.map(function(n){return '<div class="rowi"><span><b>'+esc(n.titel)+'</b><br><span class="small">'+esc(n.text)+'</span></span><button class="btn btn-sm" data-delnote="'+esc(n.datum)+'" style="color:var(--bad)">Löschen</button></div>';}).join(""):'<p class="small">Keine.</p>')+'</div></section>';
+      '<section class="panel" style="max-width:680px"><h2 style="font-size:18px;font-weight:600">Aktuelle Hinweise</h2><div>'+(S.data.notices.length?S.data.notices.map(function(n){return '<div class="rowi"><span><b>'+(String(n.art).indexOf('abgesagt:')===0?'<span style="color:var(--bad)">Absage · </span>':'')+esc(n.titel)+'</b><br><span class="small">'+esc(n.text)+'</span></span><button class="btn btn-sm" data-delnote="'+esc(n.datum)+'" style="color:var(--bad)">Löschen</button></div>';}).join(""):'<p class="small">Keine.</p>')+'</div></section>';
   }
 
   var V={abstempeln:["Abstempeln",abstempeln],anmeldungen:["Anmeldungen",anmeldungen],personen:["Personen",personen],kurse:["Kurse",kurse],hinweise:["Hinweise",hinweise]};
@@ -208,6 +214,11 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
       await act("saveCourse",{kurs:{id:id,titel:kf.titel.value,leitung:kf.leitung.value,beschreibung:kf.beschreibung.value,level:kf.level.value,uhrzeit:kf.uhrzeit.value,ort:kf.ort.value,preis:kf.preis.value,plaetze:kf.plaetze.value,aktiv:kf.aktiv.checked}},"Kurs gespeichert."); S.course=null; render();};
     var kd=document.getElementById("kdel"); if(kd) kd.onclick=async function(){ if(S.sure!=="kdel"){S.sure="kdel";render();return;} S.sure=null; var id=S.course; S.course=null; await act("deleteCourse",{id:id},"Kurs gelöscht."); };
     var nt=document.getElementById("nt"); if(nt) nt.onsubmit=function(e){e.preventDefault();act("addNotice",{art:nt.art.value,titel:nt.titel.value,text:nt.text.value},"Hinweis veröffentlicht.");};
+    on("[data-cancel]",function(b){b.onclick=function(){S.cancel=b.dataset.cancel;S.msg=null;render();var i=document.querySelector('#cf input');if(i)i.focus();};});
+    var cfx=document.getElementById("cfx"); if(cfx) cfx.onclick=function(){S.cancel=null;render();};
+    var cf=document.getElementById("cf"); if(cf) cf.onsubmit=async function(e){e.preventDefault(); var g=cf.grund.value.trim(); S.cancel=null;
+      await act("addNotice",{art:"abgesagt:"+cf.dataset.key,titel:"Training abgesagt",text:cf.dataset.label.replace(/ · \d+ \/ \d+ Plätze$/,"")+(g?" – "+g:"")},"Training abgesagt. Die Absage steht jetzt in der App.");};
+    on("[data-uncancel]",function(b){b.onclick=function(){act("deleteNotice",{datum:b.dataset.uncancel},"Absage zurückgenommen.");};});
     on("[data-delnote]",function(b){b.onclick=function(){act("deleteNotice",{datum:b.dataset.delnote},"Hinweis gelöscht.");};});
     var lk=document.getElementById("lock"); if(lk) lk.onclick=function(){sessionStorage.removeItem("acro-pin");S.pin="";S.data=null;pinView();};
   }

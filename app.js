@@ -167,6 +167,13 @@
         rows = (C.schedule || []).map(function (s) {
           return '<div class="sc-row"><span>' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 22, "var(--muted)") + "<b>" + esc(s.dayName ? s.dayName + "s" : ["So","Mo","Di","Mi","Do","Fr","Sa"][s.day] + ".") + " " + esc(s.time) + ' Uhr</b></span><span>' + svg('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', 22, "var(--muted)") + "<b>" + esc(String(s.place || "").replace("Alte Turnhalle ", "")) + "</b></span></div>";
         }).join('<i class="sc-dots"></i>');
+    if (!has) return '<header class="sc-head"><p class="sc-eyebrow">ACRO YOGA IN SONTHOFEN</p><h1 class="sc-title">Deine Karte</h1><p class="sc-script">für alle, die gern bleiben wollen</p></header>' +
+      '<section class="box" style="display:flex;flex-direction:column;gap:10px;text-align:center;padding:24px 18px"><img src="logo-neg.png" alt="" width="80" style="margin:0 auto;height:auto"><p style="font-size:20px;font-weight:600">Du hast noch keine Karte</p>' +
+      '<p style="color:var(--muted)">Mit einer 5er- oder 10er-Karte musst du nicht jedes Mal an Bargeld denken. Kauf sie einfach beim Training – wir schalten sie frei und stempeln dich ab.</p>' +
+      '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><span class="chip">5er-Karte · ' + esc(C.prices.card5) + '</span><span class="chip">10er-Karte · ' + esc(C.prices.card10) + "</span></div></section>" +
+      (rows ? '<div class="sc-info">' + rows + "</div>" : "") +
+      (c.history.length ? '<h2 class="s">Verlauf</h2><div class="box" style="padding:4px 16px">' + c.history.slice(0, 10).map(function (d, i, a) { return '<div style="display:flex;justify-content:space-between;padding:12px 0;' + (i < a.length - 1 ? "border-bottom:1px solid #EFEAE0" : "") + '"><span>Training</span><span style="color:var(--soft)">' + esc(fmt(d, { weekday: "short", day: "numeric", month: "long" })) + "</span></div>"; }).join("") + "</div>" : "") +
+      '<p style="text-align:center;font-size:13px;color:var(--soft)">Einzelpreis: Montag ' + esc(C.prices.monday) + " · Dienstag " + esc(C.prices.tuesday) + "</p>";
     return '<header class="sc-head"><p class="sc-eyebrow">ACRO YOGA IN SONTHOFEN</p><h1 class="sc-title">' + (has ? size : 10) + '-er Karte</h1><p class="sc-script">für alle, die gern bleiben wollen</p></header>' +
       '<div class="sc-stage"><svg class="sc-blob" viewBox="0 0 400 300" aria-hidden="true"><path d="M58 52C120 6 260 -8 330 30s78 120 50 178-120 92-210 84S18 250 8 180 4 92 58 52z"/></svg>' +
       '<section class="sc-card' + (has ? "" : " empty") + '" aria-label="Stempelkarte: ' + esc(status) + '">' +

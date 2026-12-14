@@ -40,8 +40,14 @@
       '<h1 class="t">Willkommen!</h1><p style="color:var(--muted)">Sag uns einmal, wie du heißt – dann kannst du dich mit einem Tipp zu Trainings und Kursen anmelden. Kein Passwort, keine E-Mail.</p></div>' + msg() +
       '<form id="f" style="display:flex;flex-direction:column;gap:14px">' +
       '<label class="f">Dein Name<input name="name" autocomplete="name" required minlength="2" maxlength="40" placeholder="z. B. Lena Berger"></label>' +
-      '<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--muted)"><input type="checkbox" name="ok" required style="width:22px;height:22px;flex:none;margin-top:2px">Mein Vorname und der erste Buchstabe meines Nachnamens dürfen in den Teilnehmerlisten für andere sichtbar sein. (<a href="datenschutz.html">Datenschutz</a>)</label>' +
+      '<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--muted)"><input type="checkbox" name="ok" required style="width:22px;height:22px;flex:none;margin-top:2px"><span>Mein Vorname und der erste Buchstabe meines Nachnamens dürfen in den Teilnehmerlisten für andere sichtbar sein. (<a href="datenschutz.html">Datenschutz</a>)</span></label>' +
       '<button class="btn btn-primary" type="submit" id="go">Los geht’s</button></form>' +
+      '<section class="box" style="display:flex;flex-direction:column;gap:12px"><p style="font-weight:600">Bin bereits angemeldet</p>' +
+      '<p style="font-size:14px;color:var(--muted)">Neues Handy oder Browser gewechselt? Gib die ersten 2 Buchstaben deines Vornamens und den ersten deines Nachnamens ein.</p>' +
+      '<form id="fm" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">' +
+      '<label class="f" style="flex:0 0 auto">Vorname<input name="a" required minlength="2" maxlength="2" autocomplete="off" autocapitalize="characters" placeholder="LE" style="width:84px;text-align:center;text-transform:uppercase;font-size:20px;letter-spacing:.1em"></label>' +
+      '<label class="f" style="flex:0 0 auto">Nachname<input name="b" required maxlength="1" autocomplete="off" autocapitalize="characters" placeholder="B" style="width:64px;text-align:center;text-transform:uppercase;font-size:20px"></label>' +
+      '<button class="btn btn-outline btn-sm" id="fmgo" style="flex:1 1 120px">Suchen</button></form><div id="fmr" style="display:flex;flex-direction:column;gap:8px"></div></section>' +
       '<div class="box" style="background:var(--teal-light);border:none;color:var(--teal-dark);font-size:14px">Tipp: Als App installieren – im Browser auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</div>' +
       '<p style="text-align:center"><a href="index.html">← Zur Webseite</a></p></main>';
     var f = document.getElementById("f");
@@ -50,6 +56,25 @@
       var b = document.getElementById("go"); b.disabled = true; b.textContent = "Einen Moment …";
       try { setMe(await API.call("register", { name: f.name.value })); S.msg = null; await refresh(); }
       catch (err) { S.msg = { kind: "err", text: err.message }; welcome(); }
+    };
+    var fm = document.getElementById("fm"), out = document.getElementById("fmr");
+    fm.a.oninput = function () { if (fm.a.value.length >= 2) fm.b.focus(); };
+    fm.onsubmit = async function (e) {
+      e.preventDefault();
+      var ini = (fm.a.value + fm.b.value).toUpperCase();
+      out.innerHTML = '<p style="font-size:14px;color:var(--muted)">Suche …</p>';
+      try {
+        var list = await API.call("findMe", { initials: ini });
+        if (!list.length) { out.innerHTML = '<p style="font-size:14px;color:var(--bad)">Niemanden gefunden. Prüf die Buchstaben oder melde dich oben neu an.</p>'; return; }
+        out.innerHTML = '<p style="font-size:14px;color:var(--muted)">Das bin ich:</p>' + list.map(function (p) { return '<button class="btn btn-primary btn-sm" data-claim="' + esc(p.id) + '">' + esc(p.name) + "</button>"; }).join("");
+        out.querySelectorAll("[data-claim]").forEach(function (b) {
+          b.onclick = async function () {
+            b.disabled = true; b.textContent = "Einen Moment …";
+            try { setMe(await API.call("claimMe", { id: b.dataset.claim, initials: ini })); S.msg = null; await refresh(); }
+            catch (err) { out.innerHTML = '<p style="font-size:14px;color:var(--bad)">' + esc(err.message) + "</p>"; }
+          };
+        });
+      } catch (err) { out.innerHTML = '<p style="font-size:14px;color:var(--bad)">' + esc(err.message) + "</p>"; }
     };
   }
 
@@ -107,14 +132,24 @@
 
     var head = '<header style="display:flex;align-items:center;gap:10px"><img src="logo.png" alt="" width="44" style="height:auto;flex:none"><div><p style="font-size:14px;color:var(--soft)">Hallo,</p><p style="font-size:20px;font-weight:600">' + esc(D.me.name.split(" ")[0]) + "</p></div></header>" + msg();
     var banner = D.notices[0] ? '<a href="#hinweise" class="box" style="background:var(--orange-light);border:none;text-decoration:none;color:var(--ink);display:flex;gap:12px;align-items:center">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', 22, "#6B3511") + '<span style="flex:1"><b>' + esc(D.notices[0].titel) + ":</b> " + esc(D.notices[0].text) + "</span></a>" : "";
-    return head + banner + '<p style="font-size:14px;color:var(--muted)">Setz einen Haken bei allem, wozu du kommst – Training, Kurs oder beides.</p>' +
+    return head + banner +
       list.map(function (b, i) {
         var tr = b.items.filter(function (x) { return x.kind === "training"; })[0];
         var place = tr ? tr.s.place : (b.items[0].k.ort || "");
+        var time = b.items[0].time;
         var allOff = b.items.every(function (x) { return x.ab; });
-        var route = tr && tr.s.maps && !tr.ab ? '<a class="troute" href="' + esc(tr.s.maps) + '" target="_blank" rel="noopener">' + svg('<path d="m3 11 18-8-8 18-2-8z"/>', 16) + " Route</a>" : "";
-        var label = (b.ds === today ? "HEUTE · " : i === 0 ? "ALS NÄCHSTES · " : "") + fmt(b.ds, { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
-        return '<section class="tday' + (i === 0 ? " first" : "") + (allOff ? " off" : "") + '">' + (allOff ? '<p class="abgesagt">ABGESAGT</p>' : "") + '<div class="thead"><div><p class="tdate">' + esc(label) + '</p><p class="tplace">' + esc(place) + "</p></div>" + route + "</div>" + b.items.map(row).join("") + "</section>";
+        var big = i === 0;
+        var route = tr && tr.s.maps && !tr.ab ? '<a class="btn btn-sm ' + (big ? "btn-light" : "btn-outline") + ' troute" href="' + esc(tr.s.maps) + '" target="_blank" rel="noopener">' + svg('<path d="m3 11 18-8-8 18-2-8z"/>', 16) + " Route</a>" : "";
+        var rows = b.items.map(row).join("");
+        if (big) {
+          var label = (b.ds === today ? "HEUTE · " : "") + fmt(b.ds, { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
+          return '<section class="today tday" aria-label="Nächster Termin">' + (allOff ? '<p class="abgesagt">ABGESAGT</p>' : "") +
+            '<div class="thead"><span class="k" style="color:var(--peach)">' + esc(label) + "</span>" + route + "</div>" +
+            '<p style="font-size:44px;font-weight:600;line-height:1' + (allOff ? ';text-decoration:line-through;opacity:.7' : "") + '">' + esc(time) + ' Uhr</p>' +
+            '<p style="font-size:17px;color:#E3EEF1"><b style="color:#fff">' + esc(place) + "</b></p>" + rows + "</section>" + (list.length > 1 ? '<h2 class="s">Danach</h2>' : "");
+        }
+        return '<section class="box tday' + (allOff ? " off" : "") + '">' + (allOff ? '<p class="abgesagt">ABGESAGT</p>' : "") +
+          '<div class="item"><div class="when"><small>' + esc(fmt(b.ds, { weekday: "short", day: "numeric", month: "numeric" })) + "</small><b" + (allOff ? ' style="text-decoration:line-through"' : "") + ">" + esc(time) + '</b></div><div style="flex:1;min-width:0"><p style="font-weight:600">' + esc(place) + "</p></div>" + route + "</div>" + rows + "</section>";
       }).join("");
   }
 

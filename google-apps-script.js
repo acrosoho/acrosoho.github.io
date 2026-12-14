@@ -26,6 +26,16 @@ function acroHandle(req, store, nowIso, newId) {
     var p = String(name).trim().split(/\s+/);
     return p.length > 1 ? p[0] + " " + p[p.length - 1].charAt(0).toUpperCase() + "." : p[0];
   }
+  function fold(t) { return String(t || "").toUpperCase().replace(/Ä/g, "A").replace(/Ö/g, "O").replace(/Ü/g, "U"); }
+  function initialsOf(name) {
+    var p = String(name).trim().split(/\s+/);
+    return fold(p[0].slice(0, 2)) + fold(p[p.length - 1].charAt(0));
+  }
+  function initialsOk(t) {
+    var v = fold(String(t || "").replace(/[^A-Za-zÄÖÜäöüß]/g, ""));
+    if (v.length !== 3) throw new Error("Bitte 2 Buchstaben vom Vornamen und 1 vom Nachnamen eingeben.");
+    return v;
+  }
   function person(token) {
     var p = store.rows("Personen").filter(function (r) { return r.token && r.token === token; })[0];
     if (!p) throw new Error("UNKNOWN_DEVICE");
@@ -91,6 +101,20 @@ function acroHandle(req, store, nowIso, newId) {
       var p = { id: newId().slice(0, 8), name: name, token: newId(), erstellt: nowIso };
       store.append("Personen", p);
       return { id: p.id, token: p.token, name: p.name };
+    }
+    case "findMe": {
+      // Bin bereits angemeldet: 2 Buchstaben Vorname + 1 Buchstabe Nachname
+      var ini = initialsOk(req.initials);
+      return store.rows("Personen").filter(function (r) { return initialsOf(r.name) === ini; })
+        .map(function (r) { return { id: r.id, name: short(r.name) }; }).slice(0, 12);
+    }
+    case "claimMe": {
+      var ini2 = initialsOk(req.initials);
+      var pc = store.rows("Personen").filter(function (r) { return r.id === req.id; })[0];
+      if (!pc || initialsOf(pc.name) !== ini2) throw new Error("Eintrag nicht gefunden.");
+      var tok = pc.token;
+      if (!tok) { tok = newId(); store.update("Personen", function (r) { return r.id === pc.id; }, { token: tok }); }
+      return { id: pc.id, token: tok, name: pc.name };
     }
     case "overview": {
       var me = person(req.token);

@@ -49,14 +49,16 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
   function today(){return ymd(new Date());}
   function cancels(){var m={}; (S.data.notices||[]).forEach(function(n){ if(String(n.art).indexOf('abgesagt:')===0) m[String(n.art).slice(9)]=n; }); return m;}
   function byId(id){return S.data.persons.filter(function(p){return p.id===id;})[0];}
-  function cardTxt(p){return p.total?(p.left+(p.left===1?" Feld":" Felder")+" frei"):"keine Karte";}
+  function cardTxt(p){ if(p.left<0) return '<b style="color:var(--bad)">'+p.left+(p.left===-1?" Feld":" Felder")+' im Minus</b>'; return p.total?(p.left+(p.left===1?" Feld":" Felder")+" frei"):"keine Karte";}
 
   // Trainings: 2 vergangene + 3 kommende
   function trainings(){
     var out=[], now=new Date();
-    for(var off=-10; off<=21; off++){ var d=new Date(now); d.setDate(d.getDate()+off);
+    for(var off=-7; off<=21; off++){ var d=new Date(now); d.setDate(d.getDate()+off);
       C.schedule.forEach(function(s){ if(d.getDay()===s.day) out.push({key:ymd(d)+"|training", day:ymd(d), s:s}); }); }
-    var t=today(); return out.filter(function(x){return x.day<t;}).slice(-2).concat(out.filter(function(x){return x.day>=t;}).slice(0,4));
+    // Vergangene Trainings nur 7 Tage lang anzeigen – die Daten im Sheet bleiben erhalten
+    var t=today(), w=new Date(); w.setDate(w.getDate()-7); var wk=ymd(w);
+    return out.filter(function(x){return x.day<t && x.day>=wk;}).concat(out.filter(function(x){return x.day>=t;}).slice(0,4));
   }
 
   async function load(){
@@ -96,7 +98,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
       '<form id="quick" style="display:flex;gap:8px;flex:1 1 260px"><label style="flex:1"><span class="sr">Neue Person</span><input name="name" placeholder="Neue Person: Vor- und Nachname" style="width:100%"></label><button class="btn btn-outline btn-sm">+ Anlegen</button></form></div>'+
       '<div>'+(persons.length?persons.map(function(p){
         var isSt=stamped.indexOf(p.id)>=0;
-        var tags=(bookedIds[p.id]?'<span class="tag t-teal">angemeldet</span>':'')+(p.total&&p.left<=1&&!isSt?'<span class="tag t-warm">Karte fast leer</span>':'');
+        var tags=(bookedIds[p.id]?'<span class="tag t-teal">angemeldet</span>':'')+(p.left<0?'<span class="tag" style="background:var(--bad-bg);color:var(--bad)">im Minus</span>':p.total&&p.left<=1&&!isSt?'<span class="tag t-warm">Karte fast leer</span>':'');
         if(isSt) return '<div class="pick" style="cursor:default"><span style="width:24px;text-align:center;color:var(--ok);font-weight:700">✓</span><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b> <span class="tag t-ok">abgestempelt</span><br><span class="small">'+cardTxt(p)+'</span></div><button class="btn btn-sm" data-undo="'+esc(p.id)+'" style="color:var(--muted)">rückgängig</button></div>';
         return '<label class="pick'+(S.pick[p.id]?' on':'')+'"><input type="checkbox" data-pick="'+esc(p.id)+'"'+(S.pick[p.id]?' checked':'')+'><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b> '+tags+'<br><span class="small">'+cardTxt(p)+'</span></div></label>';
       }).join(""):'<p class="small">Niemand gefunden.</p>')+'</div></section>'+
@@ -136,7 +138,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
       right='<section class="panel" style="flex:1 1 360px;align-self:flex-start"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2 style="font-size:22px;font-weight:600">'+esc(p.name)+'</h2><button class="linkbtn" id="close">Schließen</button></div>'+
         '<p class="small">'+(p.hasPhone?'Nutzt die App':'Ohne App angelegt')+(p.erstellt?' · seit '+fmt(p.erstellt,{day:"numeric",month:"long",year:"numeric"}):'')+'</p>'+
         '<form id="rn" style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 200px"><span class="sr">Name</span><input name="name" value="'+esc(p.name)+'" required style="width:100%"></label><button class="btn btn-outline btn-sm">Name speichern</button></form>'+
-        '<div style="border-top:1px solid #EFEAE0;padding-top:14px;display:flex;flex-direction:column;gap:10px"><p style="font-weight:600">Stempelkarte: '+(p.total?p.left+' von '+p.total+' Feldern frei':'keine Karte')+'</p>'+
+        '<div style="border-top:1px solid #EFEAE0;padding-top:14px;display:flex;flex-direction:column;gap:10px"><p style="font-weight:600">Stempelkarte: '+(p.left<0?'<span style="color:var(--bad)">'+p.left+' im Minus</span> – '+(-p.left)+(p.left===-1?' Training':' Trainings')+' noch offen':p.total?p.left+' von '+p.total+' Feldern frei':'keine Karte')+'</p>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-card="5">+ 5er-Karte ('+esc(C.prices.card5)+')</button><button class="btn btn-primary btn-sm" data-card="10">+ 10er-Karte ('+esc(C.prices.card10)+')</button><button class="btn btn-outline btn-sm" data-card="1">+1 Feld</button><button class="btn btn-outline btn-sm" data-card="-1">−1 Feld</button></div>'+
         '<p class="small">Korrekturen erscheinen im Sheet im Blatt „Karten“ als eigene Zeile.</p></div>'+
         '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><p style="font-weight:600;margin-bottom:6px">Abgestempelte Trainings ('+p.checkins.length+')</p>'+(p.checkins.length?p.checkins.slice(0,12).map(function(d){return '<div class="rowi" style="padding:8px 0"><span>'+fmt(d,{weekday:"short",day:"numeric",month:"long",year:"numeric"})+'</span><button class="btn btn-sm" data-undop="'+d+'" style="color:var(--muted)">entfernen</button></div>';}).join(""):'<p class="small">Noch keine.</p>')+'</div>'+
@@ -191,7 +193,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
     var st=document.getElementById("stamp"); if(st) st.onclick=async function(){
       var ids=Object.keys(S.pick); if(!ids.length) return; st.disabled=true; st.textContent="Stempelt …";
       var day=S.sel.slice(0,10); S.pick={};
-      await act("checkinMany",{personIds:ids,datum:day},function(r){ return (r.done.length?"Abgestempelt: "+r.done.join(", ")+". ":"")+(r.skipped.length?"Nicht abgestempelt: "+r.skipped.join(", ")+".":""); });
+      await act("checkinMany",{personIds:ids,datum:day},function(r){ return (r.done.length?"Abgestempelt: "+r.done.join(", ")+". ":"")+(r.minus&&r.minus.length?"Jetzt im Minus: "+r.minus.join(", ")+". ":"")+(r.skipped.length?"Nicht abgestempelt: "+r.skipped.join(", ")+".":""); });
     };
     on("[data-undo]",function(b){b.onclick=function(){act("undoCheckin",{personId:b.dataset.undo,datum:S.sel.slice(0,10)},"Stempel entfernt.");};});
     var qk=document.getElementById("quick"); if(qk) qk.onsubmit=async function(e){e.preventDefault(); var r=await act("addPerson",{name:qk.name.value},"Person angelegt und ausgewählt."); if(r&&r.id){S.pick[r.id]=1; render();}};

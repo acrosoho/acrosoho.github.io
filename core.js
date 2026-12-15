@@ -45,7 +45,7 @@ function acroHandle(req, store, nowIso, newId) {
     var ch = store.rows("Checkins").filter(function (c) { return c.personId === pid; });
     var cards = store.rows("Karten").filter(function (k) { return k.personId === pid && (parseInt(k.felder, 10) || 0) >= 5; });
     var size = cards.length ? parseInt(cards[cards.length - 1].felder, 10) : 10;
-    return { left: Math.max(0, total - ch.length), total: total, size: size, history: ch.map(function (c) { return c.datum; }).sort().reverse() };
+    return { left: total - ch.length, total: total, size: size, history: ch.map(function (c) { return c.datum; }).sort().reverse() };
   }
   function courseKey(kursId, datum) { return datum + "|kurs-" + kursId; }
   // Alle aktiven Kurse mit kommenden Terminen (meId optional: eigene Anmeldung markieren)
@@ -204,16 +204,17 @@ function acroHandle(req, store, nowIso, newId) {
     }
     case "checkinMany": {
       checkPin(req.pin);
-      var dayM = String(req.datum || today).slice(0, 10), done = [], skipped = [];
+      var dayM = String(req.datum || today).slice(0, 10), done = [], skipped = [], minus = [];
       (req.personIds || []).forEach(function (pid) {
         var pm = store.rows("Personen").filter(function (r) { return r.id === pid; })[0];
         if (!pm) return;
         if (store.rows("Checkins").some(function (c) { return c.personId === pm.id && c.termin === dayM; })) { skipped.push(pm.name + " (schon abgestempelt)"); return; }
-        if (cardOf(pm.id).left < 1) { skipped.push(pm.name + " (keine Felder frei – bar zahlen)"); return; }
+        var lf = cardOf(pm.id).left;
         store.append("Checkins", { personId: pm.id, name: pm.name, datum: today, termin: dayM });
         done.push(pm.name);
+        if (lf < 1) minus.push(pm.name + " (" + (lf - 1) + ")");
       });
-      return { done: done, skipped: skipped };
+      return { done: done, skipped: skipped, minus: minus };
     }
     case "undoCheckin": {
       checkPin(req.pin);

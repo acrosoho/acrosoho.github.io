@@ -154,14 +154,15 @@
   }
 
   function karte() {
-    var c = S.data.card, size = c.size || 10, has = !!c.total, left = Math.max(0, c.left || 0),
+    var c = S.data.card, size = c.size || 10, neg = Math.min(0, c.left || 0), has = !!c.total || neg < 0, left = Math.max(0, c.left || 0),
         used = has ? size - Math.min(size, left) : 0, pills = "";
     for (var i = 1; i <= size; i++) {
       var tilt = ((i * 37) % 9 - 4) * 0.8;
       if (i <= used) pills += '<span class="pill-st on" style="--r:' + tilt + 'deg;--d:' + (i * 70) + 'ms">' + svg('<path d="M20 6 9 17l-5-5"/>', 16, "#fff") + "</span>";
       else pills += '<span class="pill-st' + (has && i === used + 1 ? " next" : "") + '"></span>';
     }
-    var status = has ? (left ? "Noch " + left + " von " + size + " Trainings" : "Karte aufgebraucht") : "Noch keine Karte",
+    var status = neg < 0 ? neg + (neg === -1 ? " Training" : " Trainings") + " im Minus" : has ? (left ? "Noch " + left + " von " + size + " Trainings" : "Karte aufgebraucht") : "Noch keine Karte",
+        minusBox = neg < 0 ? '<div class="box" style="background:var(--bad-bg);border-color:#F0D3CA;display:flex;gap:12px;align-items:center"><b style="font-size:28px;color:var(--bad);flex:none">' + neg + '</b><p style="font-size:15px">Du hast ' + (-neg) + (neg === -1 ? " Training" : " Trainings") + " mehr gemacht, als auf deiner Karte war. Das wird mit deiner nächsten Karte verrechnet.</p></div>" : "",
         price = size === 5 ? C.prices.card5 : C.prices.card10,
         extra = left > size ? '<p style="text-align:center;font-size:14px;color:var(--muted)">+ ' + (left - size) + " weitere Felder auf deiner nächsten Karte</p>" : "",
         rows = (C.schedule || []).map(function (s) {
@@ -181,7 +182,7 @@
         '<div class="sc-pills' + (size === 5 ? " five" : "") + '">' + pills + "</div>" +
         '<div class="sc-foot"><span>' + esc(status) + '</span><b>' + esc(price) + "</b></div>" +
         (has ? "" : '<p class="sc-hint">Kauf deine Karte bar beim Training – wir schalten sie frei.</p>') +
-      "</section></div>" + extra +
+      "</section></div>" + minusBox + extra +
       (rows ? '<div class="sc-info">' + rows + "</div>" : "") +
       '<div class="box" style="display:flex;flex-direction:column;gap:6px"><p style="font-weight:600">Karten für die Alte Turnhalle (dienstags)</p><p style="font-size:15px;color:var(--muted)">5er-Karte: <b style="color:var(--ink)">' + esc(C.prices.card5) + "</b> · 10er-Karte: <b style=\"color:var(--ink)\">" + esc(C.prices.card10) + '</b><br>Bar beim Training kaufen – die Trainer:innen schalten sie frei und stempeln dich ab.</p></div>' +
       '<h2 class="s">Verlauf</h2><div class="box" style="padding:4px 16px">' +

@@ -22,6 +22,7 @@
   function sessions() {
     var now = new Date(), out = [];
     for (var w = 0; w < 2; w++) C.schedule.forEach(function (s) {
+      if (s.planned) return;
       var d = new Date(now), hm = s.time.split(":");
       d.setHours(+hm[0], +hm[1], 0, 0);
       d.setDate(d.getDate() + ((s.day - now.getDay() + 7) % 7) + 7 * w);
@@ -132,6 +133,9 @@
 
     var head = '<header style="display:flex;align-items:center;gap:10px"><img src="logo.png" alt="" width="44" style="height:auto;flex:none"><div><p style="font-size:14px;color:var(--soft)">Hallo,</p><p style="font-size:20px;font-weight:600">' + esc(D.me.name.split(" ")[0]) + "</p></div></header>" + msg();
     var banner = D.notices[0] ? '<a href="#hinweise" class="box" style="background:var(--orange-light);border:none;text-decoration:none;color:var(--ink);display:flex;gap:12px;align-items:center">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', 22, "#6B3511") + '<span style="flex:1"><b>' + esc(D.notices[0].titel) + ":</b> " + esc(D.notices[0].text) + "</span></a>" : "";
+    var planned = (C.schedule || []).filter(function (s) { return s.planned; }).map(function (s) {
+      return '<section class="box" style="border:2px dashed var(--line);background:transparent;display:flex;flex-direction:column;gap:6px"><p style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:17px">' + esc(s.title || "Weiterer Termin") + '</b><span class="chip warm">in Arbeit</span></p><p style="font-size:15px;color:var(--muted)">' + esc(s.note || "") + "</p></section>";
+    }).join("");
     return head + banner +
       list.map(function (b, i) {
         var tr = b.items.filter(function (x) { return x.kind === "training"; })[0];
@@ -150,7 +154,7 @@
         }
         return '<section class="box tday' + (allOff ? " off" : "") + '">' + (allOff ? '<p class="abgesagt">ABGESAGT</p>' : "") +
           '<div class="item"><div class="when"><small>' + esc(fmt(b.ds, { weekday: "short", day: "numeric", month: "numeric" })) + "</small><b" + (allOff ? ' style="text-decoration:line-through"' : "") + ">" + esc(time) + '</b></div><div style="flex:1;min-width:0"><p style="font-weight:600">' + esc(place) + "</p></div>" + route + "</div>" + rows + "</section>";
-      }).join("");
+      }).join("") + planned;
   }
 
   function karte() {
@@ -165,7 +169,7 @@
         minusBox = neg < 0 ? '<div class="box" style="background:var(--bad-bg);border-color:#F0D3CA;display:flex;gap:12px;align-items:center"><b style="font-size:28px;color:var(--bad);flex:none">' + neg + '</b><p style="font-size:15px">Du hast ' + (-neg) + (neg === -1 ? " Training" : " Trainings") + " mehr gemacht, als auf deiner Karte war. Das wird mit deiner nächsten Karte verrechnet.</p></div>" : "",
         price = size === 5 ? C.prices.card5 : C.prices.card10,
         extra = left > size ? '<p style="text-align:center;font-size:14px;color:var(--muted)">+ ' + (left - size) + " weitere Felder auf deiner nächsten Karte</p>" : "",
-        rows = (C.schedule || []).map(function (s) {
+        rows = (C.schedule || []).filter(function (s) { return !s.planned; }).map(function (s) {
           return '<div class="sc-row"><span>' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 22, "var(--muted)") + "<b>" + esc(s.dayName ? s.dayName + "s" : ["So","Mo","Di","Mi","Do","Fr","Sa"][s.day] + ".") + " " + esc(s.time) + ' Uhr</b></span><span>' + svg('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', 22, "var(--muted)") + "<b>" + esc(String(s.place || "").replace("Alte Turnhalle ", "")) + "</b></span></div>";
         }).join('<i class="sc-dots"></i>');
     if (!has) return '<header class="sc-head"><p class="sc-eyebrow">ACRO YOGA IN SONTHOFEN</p><h1 class="sc-title">Deine Karte</h1><p class="sc-script">für alle, die gern bleiben wollen</p></header>' +
@@ -174,7 +178,7 @@
       '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><span class="chip">5er-Karte · ' + esc(C.prices.card5) + '</span><span class="chip">10er-Karte · ' + esc(C.prices.card10) + "</span></div></section>" +
       (rows ? '<div class="sc-info">' + rows + "</div>" : "") +
       (c.history.length ? '<h2 class="s">Verlauf</h2><div class="box" style="padding:4px 16px">' + c.history.slice(0, 10).map(function (d, i, a) { return '<div style="display:flex;justify-content:space-between;padding:12px 0;' + (i < a.length - 1 ? "border-bottom:1px solid #EFEAE0" : "") + '"><span>Training</span><span style="color:var(--soft)">' + esc(fmt(d, { weekday: "short", day: "numeric", month: "long" })) + "</span></div>"; }).join("") + "</div>" : "") +
-      '<p style="text-align:center;font-size:13px;color:var(--soft)">Einzelpreis: Montag ' + esc(C.prices.monday) + " · Dienstag " + esc(C.prices.tuesday) + "</p>";
+      '<p style="text-align:center;font-size:13px;color:var(--soft)">Einzelpreis: ' + esc(C.prices.tuesday) + " pro Abend</p>";
     return '<header class="sc-head"><p class="sc-eyebrow">ACRO YOGA IN SONTHOFEN</p><h1 class="sc-title">' + (has ? size : 10) + '-er Karte</h1><p class="sc-script">für alle, die gern bleiben wollen</p></header>' +
       '<div class="sc-stage"><svg class="sc-blob" viewBox="0 0 400 300" aria-hidden="true"><path d="M58 52C120 6 260 -8 330 30s78 120 50 178-120 92-210 84S18 250 8 180 4 92 58 52z"/></svg>' +
       '<section class="sc-card' + (has ? "" : " empty") + '" aria-label="Stempelkarte: ' + esc(status) + '">' +
@@ -187,7 +191,7 @@
       '<div class="box" style="display:flex;flex-direction:column;gap:6px"><p style="font-weight:600">Karten für die Alte Turnhalle (dienstags)</p><p style="font-size:15px;color:var(--muted)">5er-Karte: <b style="color:var(--ink)">' + esc(C.prices.card5) + "</b> · 10er-Karte: <b style=\"color:var(--ink)\">" + esc(C.prices.card10) + '</b><br>Bar beim Training kaufen – die Trainer:innen schalten sie frei und stempeln dich ab.</p></div>' +
       '<h2 class="s">Verlauf</h2><div class="box" style="padding:4px 16px">' +
       (c.history.slice(0, 10).map(function (d, i, a) { return '<div style="display:flex;justify-content:space-between;padding:12px 0;' + (i < a.length - 1 ? "border-bottom:1px solid #EFEAE0" : "") + '"><span>Training</span><span style="color:var(--soft)">' + esc(fmt(d, { weekday: "short", day: "numeric", month: "long" })) + "</span></div>"; }).join("") || '<p style="padding:12px 0;color:var(--muted)">Noch keine Trainings abgestempelt.</p>') + "</div>" +
-      '<p style="text-align:center;font-size:13px;color:var(--soft)">Einzelpreis: Montag ' + esc(C.prices.monday) + " · Dienstag " + esc(C.prices.tuesday) + "</p>";
+      '<p style="text-align:center;font-size:13px;color:var(--soft)">Einzelpreis: ' + esc(C.prices.tuesday) + " pro Abend</p>";
   }
 
   function hinweise() {

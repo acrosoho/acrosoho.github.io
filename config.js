@@ -26,11 +26,10 @@ window.ACRO = {
   // --- Wochenplan (0 = Sonntag, 1 = Montag, 2 = Dienstag …) ---
   schedule: [
     {
-      day: 1, dayName: "Montag", time: "18:00",
-      place: "Blaichach", address: "",   // Adresse bewusst nicht öffentlich
-      maps: "",
-      price: "10 €",
-      items: ["Einsteigerkurs", "Angeleitetes Training"]
+      // Platzhalter: zweiter Termin in Arbeit (Montag in Blaichach pausiert).
+      // Sobald es einen neuen Termin gibt: planned entfernen und day, dayName, time, place usw. eintragen.
+      planned: true, title: "Zweiter Termin",
+      note: "Wir arbeiten an einem zweiten festen Trainingstermin. Sobald Tag und Ort feststehen, findest du ihn hier, in der App und in der WhatsApp-Gruppe."
     },
     {
       day: 2, dayName: "Dienstag", time: "20:15",
